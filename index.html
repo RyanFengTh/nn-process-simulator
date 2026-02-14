@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>NN Process Simulator (2-2-1) | Trade Master International</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --panel:#0f1b33;
+      --card:#111f3d;
+      --muted:#93a4c7;
+      --text:#eaf0ff;
+      --accent:#7c5cff;
+      --accent2:#2fe6a6;
+      --danger:#ff5c7a;
+      --border:rgba(255,255,255,.10);
+      --shadow: 0 14px 40px rgba(0,0,0,.35);
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, "Noto Sans Thai", sans-serif;
+      background: radial-gradient(1200px 600px at 20% 0%, rgba(124,92,255,.28), transparent 60%),
+                  radial-gradient(1000px 600px at 90% 20%, rgba(47,230,166,.18), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      line-height:1.45;
+    }
+    .wrap{max-width:1320px;margin:28px auto;padding:0 18px 30px;}
+    header{
+      display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;
+      margin-bottom:18px;
+    }
+    .brand{display:flex;gap:14px;align-items:center;}
+    .logo{
+      width:48px;height:48px;border-radius:14px;
+      background: linear-gradient(135deg, rgba(124,92,255,1), rgba(47,230,166,1));
+      box-shadow: 0 10px 30px rgba(124,92,255,.22);
+      display:grid;place-items:center;font-weight:800;color:#0a0f1c;
+    }
+    h1{margin:0;font-size:22px;letter-spacing:.2px}
+    .subtitle{margin-top:4px;color:var(--muted);font-size:13px}
+    .meta{text-align:right;color:var(--muted);font-size:12.5px;margin-top:2px;}
+    @media (max-width: 980px){ .meta{text-align:left} }
+
+    .card{
+      background: linear-gradient(180deg, rgba(17,31,61,.92), rgba(15,27,51,.88));
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card-h{
+      padding:14px 16px;
+      border-bottom:1px solid var(--border);
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    }
+    .card-h .title{font-weight:700}
+    .pill{
+      font-size:12px;color:var(--muted);
+      padding:6px 10px;border:1px solid var(--border);
+      border-radius:999px;background:rgba(255,255,255,.04);
+    }
+    .card-b{padding:16px}
+    .section-title{
+      font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em;
+      margin:10px 0 8px;
+    }
+
+    /* NEW layout */
+    .layout{
+      display:grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap:16px;
+      align-items:start;
+    }
+    @media (max-width: 1100px){
+      .layout{grid-template-columns:1fr}
+    }
+    .topgrid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:16px;
+      margin-bottom:16px;
+    }
+
+    .nn-figure{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .nn-figure img{
+      width:100%;
+      height:auto;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+      box-shadow: 0 18px 50px rgba(0,0,0,.35);
+      background: rgba(255,255,255,.02);
+    }
+    .nn-caption{
+      color:var(--muted);
+      font-size:12.5px;
+    }
+
+    .weights{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    @media (max-width: 520px){ .weights{grid-template-columns:1fr} }
+
+    .weights .row{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:10px;
+      background: rgba(255,255,255,.03);
+    }
+    .row h3{
+      margin:0 0 8px;font-size:13.5px;
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      flex-wrap:wrap;
+    }
+    label{display:block;font-size:12.5px;color:var(--muted);margin:6px 0 6px}
+    input[type="number"]{
+      width:100%;
+      background: rgba(0,0,0,.22);
+      border:1px solid var(--border);
+      border-radius:12px;
+      color:var(--text);
+      padding:10px 10px;
+      outline:none;
+      font-size:14px;
+    }
+    input[type="number"]:focus{border-color:rgba(124,92,255,.55);box-shadow:0 0 0 4px rgba(124,92,255,.12)}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+    button{
+      border:1px solid var(--border);
+      border-radius:14px;
+      background: rgba(255,255,255,.05);
+      color:var(--text);
+      padding:10px 12px;
+      font-weight:650;
+      cursor:pointer;
+      transition: transform .06s ease, background .2s ease, border-color .2s ease;
+    }
+    button:hover{background: rgba(255,255,255,.08);border-color:rgba(255,255,255,.18)}
+    button:active{transform:translateY(1px)}
+    .btn-primary{
+      background: linear-gradient(135deg, rgba(124,92,255,.95), rgba(47,230,166,.55));
+      border-color: rgba(124,92,255,.45);
+      color:#0a0f1c;
+    }
+    .btn-danger{
+      background: rgba(255,92,122,.12);
+      border-color: rgba(255,92,122,.35);
+    }
+    .opts{display:grid;grid-template-columns: 1fr 1fr;gap:10px;margin-top:10px}
+    @media (max-width: 520px){ .opts{grid-template-columns:1fr} }
+    .optbox{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:10px;
+      background: rgba(255,255,255,.03);
+    }
+    .optbox .k{font-size:12px;color:var(--muted);margin-bottom:6px}
+    select{
+      width:100%;
+      background: rgba(0,0,0,.22);
+      border:1px solid var(--border);
+      border-radius:12px;
+      color:var(--text);
+      padding:10px;
+      outline:none;
+      font-size:14px;
+    }
+
+    .kpis{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:10px;
+      margin-top:12px;
+    }
+    @media (max-width: 640px){ .kpis{grid-template-columns:1fr} }
+    .kpi{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px;
+      background: rgba(255,255,255,.03);
+    }
+    .kpi .k{color:var(--muted);font-size:12px}
+    .kpi .v{font-size:18px;font-weight:800;margin-top:6px}
+    .kpi .hint{color:var(--muted);font-size:11.5px;margin-top:4px}
+
+    .table-wrap{
+      overflow:auto;
+      border-top:1px solid var(--border);
+    }
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      min-width: 980px;
+    }
+    thead th{
+      position:sticky; top:0;
+      background: rgba(12,18,32,.88);
+      backdrop-filter: blur(6px);
+      border-bottom:1px solid var(--border);
+      padding:10px 10px;
+      text-align:left;
+      font-size:12.5px;
+      color:var(--muted);
+      z-index:2;
+    }
+    tbody td{
+      padding:10px 10px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      font-size:13.5px;
+      vertical-align:middle;
+    }
+    tbody tr:hover td{background:rgba(255,255,255,.03)}
+    .tag{
+      display:inline-flex;align-items:center;gap:6px;
+      padding:4px 10px;border-radius:999px;
+      border:1px solid var(--border);
+      font-size:12px;font-weight:700;
+    }
+    .ok{background:rgba(47,230,166,.12);border-color:rgba(47,230,166,.28);color:#bff9e3}
+    .ng{background:rgba(255,92,122,.12);border-color:rgba(255,92,122,.28);color:#ffd0d9}
+    .note{color:var(--muted);font-size:12.5px;margin-top:10px;}
+    footer{
+      margin-top:14px;
+      color:var(--muted);
+      font-size:12.5px;
+      display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    }
+    .linkish{color:#c9d2ff}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;}
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">NN</div>
+        <div>
+          <h1>Neural Network Process Simulator (2–2–1)</h1>
+          <div class="subtitle">โปรแกรมจำลองการทำงานของ Neural Network สำหรับกระบวนการที่มี 2 พารามิเตอร์ และผลลัพธ์คุณภาพแบบ Binary (0=NG, 1=OK)</div>
+        </div>
+      </div>
+      <div class="meta">
+        <div><b>@ Copyright by:</b> Ryan</div>
+        <div>Trade Master International Co., Ltd. T.081 924 6556</div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- LEFT COLUMN: NN diagram + results -->
+      <div class="topgrid">
+        <section class="card">
+          <div class="card-h">
+            <div class="title">Neural Network Architecture (Overview)</div>
+            <div class="pill">ไฟล์ภาพ: <span class="mono">NN.png</span></div>
+          </div>
+          <div class="card-b nn-figure">
+            <img src="NN.png" alt="Neural Network 2-2-1 Diagram">
+            <div class="nn-caption">
+              แผนภาพสรุปการไหลของข้อมูล: <span class="mono">x1,x2 → (z1,z2) → (h1,h2) → z_out → y_pred</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-h">
+            <div class="title">ชุดข้อมูลกระบวนการ + ผลทำนาย (y prediction)</div>
+            <div class="pill">2 Inputs (Temperature, Pressure) → Quality</div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No.</th>
+                  <th>Temperature (°C)</th>
+                  <th>Pressure (bar)</th>
+                  <th class="mono">x1_norm</th>
+                  <th class="mono">x2_norm</th>
+                  <th class="mono">z1</th>
+                  <th class="mono">h1</th>
+                  <th class="mono">z2</th>
+                  <th class="mono">h2</th>
+                  <th class="mono">z_out</th>
+                  <th class="mono">y_pred</th>
+                  <th>y_class</th>
+                  <th>Target</th>
+                  <th class="mono">error</th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="card-b">
+            <div class="note">
+              Tip: ปรับค่า w/b แล้วกด “คำนวณผลลัพธ์” เพื่อดูการเปลี่ยนแปลงของ y_pred และ Error รวมทันที
+            </div>
+            <footer>
+              <div>© <span class="linkish">Trade Master International Co., Ltd.</span></div>
+              <div>Author: <span class="linkish">Ryan</span> | NN Process Simulator</div>
+            </footer>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: controls -->
+      <section class="card">
+        <div class="card-h">
+          <div class="title">กำหนดพารามิเตอร์ (Weights & Biases)</div>
+          <div class="pill mono">σ(x)=1/(1+e^-x)</div>
+        </div>
+        <div class="card-b">
+          <div class="section-title">Hidden Layer (2 neurons)</div>
+          <div class="weights">
+            <div class="row">
+              <h3>
+                Neuron H1
+                <span class="pill mono">Z1=w11·x1+w12·x2+b1</span>
+              </h3>
+              <label>w11</label><input id="w11" type="number" step="0.01" value="1.20">
+              <label>w12</label><input id="w12" type="number" step="0.01" value="0.80">
+              <label>b1</label><input id="b1" type="number" step="0.01" value="-0.40">
+            </div>
+
+            <div class="row">
+              <h3>
+                Neuron H2
+                <span class="pill mono">Z2=w21·x1+w22·x2+b2</span>
+              </h3>
+              <label>w21</label><input id="w21" type="number" step="0.01" value="-0.90">
+              <label>w22</label><input id="w22" type="number" step="0.01" value="1.10">
+              <label>b2</label><input id="b2" type="number" step="0.01" value="0.20">
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top:12px;">Output Layer (1 neuron)</div>
+          <div class="weights" style="grid-template-columns:1fr;">
+            <div class="row">
+              <h3>
+                Neuron Y
+                <span class="pill mono">Zout=w31·h1+w32·h2+b3</span>
+              </h3>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+                <div>
+                  <label>w31</label><input id="w31" type="number" step="0.01" value="1.40">
+                </div>
+                <div>
+                  <label>w32</label><input id="w32" type="number" step="0.01" value="-1.00">
+                </div>
+                <div>
+                  <label>b3</label><input id="b3" type="number" step="0.01" value="0.10">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top:12px;">ตัวเลือกการคำนวณ</div>
+          <div class="opts">
+            <div class="optbox">
+              <div class="k">Normalization</div>
+              <select id="normMode">
+                <option value="minmax" selected>Min–Max (0..1) จากชุดข้อมูล</option>
+                <option value="zscore">Z-Score (μ=0, σ=1) จากชุดข้อมูล</option>
+                <option value="none">ไม่ Normalize</option>
+              </select>
+            </div>
+            <div class="optbox">
+              <div class="k">Error Metric</div>
+              <select id="errMode">
+                <option value="bce" selected>Binary Cross-Entropy (รวม)</option>
+                <option value="sse">Sum of Squared Error (รวม)</option>
+                <option value="mae">Mean Absolute Error (เฉลี่ย)</option>
+              </select>
+            </div>
+            <div class="optbox">
+              <div class="k">Decision Threshold</div>
+              <input id="threshold" type="number" step="0.01" value="0.50">
+              <div class="note">y ≥ threshold → OK (1)</div>
+            </div>
+            <div class="optbox">
+              <div class="k">Quick Actions</div>
+              <div class="controls" style="margin-top:4px">
+                <button class="btn-primary" id="btnRun">คำนวณผลลัพธ์</button>
+                <button id="btnRandom">สุ่มค่า W/B</button>
+                <button class="btn-danger" id="btnReset">รีเซ็ตค่าเริ่มต้น</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpis">
+            <div class="kpi">
+              <div class="k">Total / Avg Error</div>
+              <div class="v mono" id="kpiErr">—</div>
+              <div class="hint" id="kpiErrHint">เลือก Error Metric ด้านบน</div>
+            </div>
+            <div class="kpi">
+              <div class="k">Accuracy (Threshold)</div>
+              <div class="v mono" id="kpiAcc">—</div>
+              <div class="hint">เทียบ y_class กับ Target</div>
+            </div>
+            <div class="kpi">
+              <div class="k">Prediction Summary</div>
+              <div class="v mono" id="kpiSum">—</div>
+              <div class="hint">จำนวน OK/NG ที่ทำนาย</div>
+            </div>
+          </div>
+
+          <div class="note">
+            หมายเหตุ: โปรแกรมนี้เป็น “ตัวจำลอง forward pass” ตามโครงสร้าง 2–2–1 เพื่อสาธิตหลักการทำงานของ Neural Network
+            (ไม่ได้ทำ backprop/train อัตโนมัติ)
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+<script>
+  // ---------------------------
+  // Dataset (จากรูปตัวอย่าง)
+  // ---------------------------
+  const data = [
+    {no:1,  t:160, p:2.5, y:0},
+    {no:2,  t:175, p:3.5, y:1},
+    {no:3,  t:180, p:4.0, y:1},
+    {no:4,  t:155, p:2.0, y:0},
+    {no:5,  t:185, p:4.5, y:1},
+    {no:6,  t:170, p:3.0, y:0},
+    {no:7,  t:178, p:3.8, y:1},
+    {no:8,  t:165, p:2.8, y:0},
+    {no:9,  t:182, p:4.2, y:1},
+    {no:10, t:172, p:3.2, y:1},
+    {no:11, t:158, p:3.5, y:0},
+    {no:12, t:188, p:2.5, y:0},
+    {no:13, t:176, p:3.6, y:1},
+    {no:14, t:168, p:4.0, y:0},
+    {no:15, t:183, p:3.9, y:1},
+  ];
+
+  // ---------------------------
+  // Math helpers
+  // ---------------------------
+  const sigmoid = (x) => 1 / (1 + Math.exp(-x));
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const fmt = (x, d=4) => (Number.isFinite(x) ? x.toFixed(d) : "—");
+
+  function getStats(arr){
+    const n = arr.length;
+    const mean = arr.reduce((s,v)=>s+v,0)/n;
+    const varr = arr.reduce((s,v)=>s+(v-mean)**2,0)/(n-1 || 1);
+    const sd = Math.sqrt(varr || 0);
+    const min = Math.min(...arr);
+    const max = Math.max(...arr);
+    return {mean, sd, min, max};
+  }
+
+  function normalize(x, stats, mode){
+    if(mode === "none") return x;
+    if(mode === "minmax"){
+      const den = (stats.max - stats.min) || 1;
+      return (x - stats.min)/den;
+    }
+    // zscore
+    const den = stats.sd || 1;
+    return (x - stats.mean)/den;
+  }
+
+  function readParams(){
+    const ids = ["w11","w12","b1","w21","w22","b2","w31","w32","b3","threshold"];
+    const p = {};
+    ids.forEach(id=>{
+      const el = document.getElementById(id);
+      const v = parseFloat(el?.value);
+      p[id] = Number.isFinite(v) ? v : 0;
+    });
+    return p;
+  }
+
+  function computeError(yhat, y, mode){
+    // y in {0,1}
+    const eps = 1e-12;
+    if(mode === "bce"){
+      const phat = clamp(yhat, eps, 1-eps);
+      return -(y*Math.log(phat) + (1-y)*Math.log(1-phat)); // per-sample
+    }
+    if(mode === "sse"){
+      return (yhat - y)**2;
+    }
+    // mae
+    return Math.abs(yhat - y);
+  }
+
+  function run(){
+    const p = readParams();
+    const normMode = document.getElementById("normMode").value;
+    const errMode = document.getElementById("errMode").value;
+    const threshold = p.threshold;
+
+    const tStats = getStats(data.map(d=>d.t));
+    const pStats = getStats(data.map(d=>d.p));
+
+    let totalErr = 0;
+    let correct = 0;
+    let okCount = 0, ngCount = 0;
+
+    const rows = data.map(d=>{
+      const x1 = normalize(d.t, tStats, normMode);
+      const x2 = normalize(d.p, pStats, normMode);
+
+      const z1 = p.w11*x1 + p.w12*x2 + p.b1;
+      const h1 = sigmoid(z1);
+      const z2 = p.w21*x1 + p.w22*x2 + p.b2;
+      const h2 = sigmoid(z2);
+      const zout = p.w31*h1 + p.w32*h2 + p.b3;
+      const yhat = sigmoid(zout);
+
+      const yclass = (yhat >= threshold) ? 1 : 0;
+      const err = computeError(yhat, d.y, errMode);
+
+      totalErr += err;
+      correct += (yclass === d.y) ? 1 : 0;
+      if(yclass===1) okCount++; else ngCount++;
+
+      return {
+        ...d,
+        x1, x2, z1, h1, z2, h2, zout, yhat, yclass, err
+      };
+    });
+
+    const n = data.length;
+    const acc = correct / n;
+
+    // KPI display
+    const kpiErr = document.getElementById("kpiErr");
+    const kpiErrHint = document.getElementById("kpiErrHint");
+    if(errMode === "bce"){
+      kpiErr.textContent = `${fmt(totalErr,4)}`;
+      kpiErrHint.textContent = "Binary Cross-Entropy (รวม)";
+    } else if(errMode === "sse"){
+      kpiErr.textContent = `${fmt(totalErr,4)}`;
+      kpiErrHint.textContent = "Sum Squared Error (รวม)";
+    } else {
+      kpiErr.textContent = `${fmt(totalErr/n,4)}`;
+      kpiErrHint.textContent = "Mean Absolute Error (เฉลี่ย)";
+    }
+
+    document.getElementById("kpiAcc").textContent = `${fmt(acc*100,2)}%`;
+    document.getElementById("kpiSum").textContent = `OK ${okCount} / NG ${ngCount}`;
+
+    // Render table
+    const tbody = document.getElementById("tbody");
+    tbody.innerHTML = rows.map(r=>{
+      const cls = r.yclass===1 ? "ok" : "ng";
+      const tag = r.yclass===1 ? "OK" : "NG";
+      return `
+        <tr>
+          <td class="mono">${r.no}</td>
+          <td>${r.t}</td>
+          <td>${r.p}</td>
+          <td class="mono">${fmt(r.x1,4)}</td>
+          <td class="mono">${fmt(r.x2,4)}</td>
+          <td class="mono">${fmt(r.z1,4)}</td>
+          <td class="mono">${fmt(r.h1,4)}</td>
+          <td class="mono">${fmt(r.z2,4)}</td>
+          <td class="mono">${fmt(r.h2,4)}</td>
+          <td class="mono">${fmt(r.zout,4)}</td>
+          <td class="mono"><b>${fmt(r.yhat,4)}</b></td>
+          <td><span class="tag ${cls}">${tag}</span></td>
+          <td class="mono">${r.y}</td>
+          <td class="mono">${fmt(r.err,4)}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function setDefaults(){
+    document.getElementById("w11").value = 1.20;
+    document.getElementById("w12").value = 0.80;
+    document.getElementById("b1").value  = -0.40;
+
+    document.getElementById("w21").value = -0.90;
+    document.getElementById("w22").value = 1.10;
+    document.getElementById("b2").value  = 0.20;
+
+    document.getElementById("w31").value = 1.40;
+    document.getElementById("w32").value = -1.00;
+    document.getElementById("b3").value  = 0.10;
+
+    document.getElementById("threshold").value = 0.50;
+    document.getElementById("normMode").value = "minmax";
+    document.getElementById("errMode").value = "bce";
+  }
+
+  function randomize(){
+    // สุ่มค่าแบบอ่านง่าย (ช่วงประมาณ -2..2)
+    const r = () => (Math.random()*4 - 2);
+    ["w11","w12","b1","w21","w22","b2","w31","w32","b3"].forEach(id=>{
+      document.getElementById(id).value = r().toFixed(2);
+    });
+  }
+
+  // Event wiring
+  document.getElementById("btnRun").addEventListener("click", run);
+  document.getElementById("btnReset").addEventListener("click", ()=>{
+    setDefaults(); run();
+  });
+  document.getElementById("btnRandom").addEventListener("click", ()=>{
+    randomize(); run();
+  });
+
+  // Auto-run when parameters change
+  [
+    "w11","w12","b1","w21","w22","b2","w31","w32","b3",
+    "threshold","normMode","errMode"
+  ].forEach(id=>{
+    document.getElementById(id).addEventListener("input", ()=>{
+      window.clearTimeout(window.__nnTimer);
+      window.__nnTimer = window.setTimeout(run, 120);
+    });
+  });
+
+  // Initial
+  setDefaults();
+  run();
+</script>
+</body>
+</html>
